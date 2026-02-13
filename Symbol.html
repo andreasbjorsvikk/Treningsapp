@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treningsapp Premium</title>
+<style>
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin:0; background-color:#f5f5f5; color:#333; }
+header { display:flex; justify-content:space-around; background-color:#fff; padding:10px 0; box-shadow:0 2px 5px rgba(0,0,0,0.1); position:sticky; top:0; z-index:1000; }
+header button { background:none; border:none; font-size:16px; cursor:pointer; padding:10px 15px; }
+header button.active { font-weight:bold; border-bottom:3px solid #333; }
+.tab-content { display:none; padding:15px; }
+.tab-content.active { display:block; }
+.cards-container { display:flex; justify-content:center; gap:15px; flex-wrap:wrap; margin-bottom:20px; }
+.card { background-color:#fff; border-radius:15px; padding:20px; width:160px; text-align:center; box-shadow:0 4px 12px rgba(0,0,0,0.08); display:flex; flex-direction:column; align-items:center; }
+.card h3 { margin:0 0 12px 0; font-size:16px; font-weight:500; color:#555; }
+canvas { display:block; margin:0 auto; }
+.progress-text { margin-top:10px; font-size:14px; color:#444; }
+#addWorkoutBtn { display:block; margin:20px auto; padding:12px 25px; border:none; border-radius:12px; background-color:#7fc97f; color:#fff; font-size:16px; cursor:pointer; }
+
+/* Økter og modal */
+.modal { display:none; position:fixed; z-index:1001; left:0; top:0; width:100%; height:100%; overflow:auto; background-color: rgba(0,0,0,0.4); justify-content:center; align-items:center; }
+.modal-content { background-color:#fff; border-radius:12px; padding:20px; width:90%; max-width:400px; position:relative; }
+.modal-content h3 { margin-top:0; text-align:center; }
+.close { position:absolute; right:15px; top:10px; font-size:20px; font-weight:bold; cursor:pointer; }
+.modal form { display:flex; flex-direction:column; gap:12px; }
+.modal label { font-size:14px; font-weight:bold; }
+.modal input, .modal select { padding:8px; font-size:14px; border-radius:8px; border:1px solid #ccc; width:100%; }
+.modal .time-group { display:flex; gap:10px; }
+.modal .time-group div input::placeholder { color:#aaa; }
+.modal button { padding:10px; border:none; border-radius:12px; background-color:#7fc97f; color:#fff; font-size:16px; cursor:pointer; }
+
+/* Økter tab */
+#workoutsList { display:flex; flex-direction:column; gap:10px; }
+.workout-item { background-color:#fff; border-radius:12px; padding:10px; display:flex; justify-content:space-between; align-items:center; box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+.workout-info { display:flex; flex-direction:column; gap:2px; font-size:14px; }
+.workout-actions button { margin-left:5px; padding:5px 10px; border-radius:8px; border:none; cursor:pointer; font-size:14px; }
+.edit-btn { background-color:#ccc; color:#333; }
+.delete-btn { background-color:#f28b82; color:#fff; }
+
+/* Kalender */
+.calendar-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.calendar-header button { background:none; border:none; font-size:20px; cursor:pointer; }
+.calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+.calendar-cell { background-color:#fff; border-radius:10px; min-height:60px; display:flex; flex-direction:column; justify-content:flex-start; align-items:center; padding:5px; font-size:14px; box-shadow:0 1px 3px rgba(0,0,0,0.1); position:relative; transition: background-color 0.3s; cursor:pointer; }
+.calendar-cell.today { background-color:transparent; border:2px solid #7fc97f; }
+.calendar-cell span { font-size:12px; }
+.calendar-cell .workout-symbols { margin-top:3px; font-size:14px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+
+/* Økt-popup */
+.workout-popup { position:absolute; top:25px; background-color:#fff; padding:8px 12px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.2); font-size:12px; white-space:nowrap; z-index:1002; }
+
+/* Mål-fanen modernisert */
+.goal-input-container {
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    background:#fff;
+    padding:20px;
+    border-radius:16px;
+    max-width:400px;
+    margin:20px auto;
+    box-shadow:0 6px 18px rgba(0,0,0,0.1);
+}
+.goal-input-container label {
+    font-weight:600;
+    font-size:14px;
+    color:#555;
+}
+.goal-input-container select,
+.goal-input-container input {
+    padding:10px 12px;
+    font-size:14px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    transition:0.3s;
+}
+.goal-input-container select:focus,
+.goal-input-container input:focus {
+    border-color:#7fc97f;
+    outline:none;
+    box-shadow:0 0 6px rgba(127,201,127,0.3);
+}
+.goal-input-container button {
+    padding:12px 0;
+    border:none;
+    border-radius:12px;
+    background:#7fc97f;
+    color:#fff;
+    font-weight:600;
+    cursor:pointer;
+    font-size:16px;
+    transition:0.3s;
+}
+.goal-input-container button:hover {
+    background:#66b66b;
+}
+/* Måloversikt - moderne kort */
+#goalSummary {
+    background:#fdfdfd;
+    border-radius:16px;
+    padding:20px;
+    max-width:500px;
+    margin:20px auto;
+    box-shadow:0 8px 24px rgba(0,0,0,0.08);
+    text-align:center;
+}
+#goalSummary h4 {
+    font-size:18px;
+    font-weight:700;
+    margin-bottom:15px;
+    color:#333;
+}
+.goal-equivalents {
+    display:flex;
+    justify-content:space-around;
+    gap:10px;
+    flex-wrap:wrap;
+}
+.goal-card {
+    background:#fff;
+    flex:1 1 100px;
+    border-radius:12px;
+    padding:15px 10px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.05);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    transition:0.3s;
+}
+.goal-card:hover {
+    transform:translateY(-3px);
+    box-shadow:0 8px 20px rgba(0,0,0,0.08);
+}
+.goal-card span {
+    font-size:12px;
+    color:#888;
+    margin-bottom:6px;
+}
+.goal-card strong {
+    font-size:16px;
+    color:#333;
+}
+.filter-btn { padding:8px 12px; border:none; border-radius:12px; background:#ddd; cursor:pointer; transition:0.3s; }
+.filter-btn.selected { background:#7fc97f; color:#fff; }
+.month-arrow { cursor:pointer; user-select:none; font-weight:bold; font-size:18px; }
+</style>
+</head>
+<body>
+
+<header>
+    <button class="tabBtn active" data-tab="homeTab">Forside</button>
+    <button class="tabBtn" data-tab="calendarTab">Kalender</button>
+    <button class="tabBtn" data-tab="statsTab">Statistikk</button>
+    <button class="tabBtn" data-tab="workoutsTab">Økter</button>
+    <button class="tabBtn" data-tab="goalsTab">Mål</button>
+</header>
+
+<!-- Forside -->
+<div id="homeTab" class="tab-content active">
+    <div class="cards-container">
+        <div class="card">
+            <h3 id="monthTitle"></h3>
+            <canvas id="monthProgress" width="120" height="120"></canvas>
+            <div class="progress-text" id="monthText"></div>
+        </div>
+        <div class="card">
+            <h3 id="yearTitle"></h3>
+            <canvas id="yearProgress" width="120" height="120"></canvas>
+            <div class="progress-text" id="yearText"></div>
+            <div style="font-size:12px; margin-top:5px;" id="yearStatus"></div>
+        </div>
+    </div>
+    <button id="addWorkoutBtn">Legg til ny økt</button>
+</div>
+
+<!-- Kalender -->
+<div id="calendarTab" class="tab-content">
+    <div class="calendar-header">
+        <button id="prevMonth">&lt;</button>
+        <div id="calendarMonth" style="font-weight:bold; font-size:18px;"></div>
+        <button id="nextMonth">&gt;</button>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+</div>
+
+<!-- Statistikk -->
+<div id="statsTab" class="tab-content">
+    <div class="cards-container">
+        <!-- Månedshjul -->
+        <div class="card" style="text-align:center;">
+            <div style="display:flex; align-items:center; justify-content:center; gap:15px; margin-bottom:10px;">
+                <span id="prevStatsMonthBtn" class="month-arrow">&lt;</span>
+                <div id="statsMonthName" style="font-weight:bold; font-size:18px;"></div>
+                <span id="nextStatsMonthBtn" class="month-arrow">&gt;</span>
+            </div>
+            <canvas id="monthProgressStats" width="120" height="120"></canvas>
+            <div class="progress-text" id="monthTextStats"></div>
+        </div>
+
+        <!-- Årshjul -->
+        <div class="card" style="text-align:center;">
+            <div style="font-weight:bold; font-size:18px; margin-bottom:8px;" id="statsYearHeader"></div>
+            <canvas id="yearProgressStats" width="120" height="120"></canvas>
+            <div class="progress-text" id="yearTextStats"></div>
+            <div style="font-size:12px; margin-top:5px;" id="yearStatusStats"></div>
+        </div>
+    </div>
+
+    <!-- Statistikkboks -->
+    <div id="monthStatsBox" style="background:#f9f9f9; border-radius:16px; padding:20px; max-width:500px; margin:20px auto; box-shadow:0 6px 18px rgba(0,0,0,0.08);">
+        <h4 id="monthStatsTitle" style="text-align:center; margin-bottom:15px;"></h4>
+        <p id="monthStatsWorkouts">Økter: 0</p>
+        <p id="monthStatsKm">Distanse: 0 km</p>
+        <p id="monthStatsHm">Høydemeter: 0 m</p>
+        <p id="monthStatsDuration">Varighet: 0 timer 0 minutter</p>
+
+        <!-- Filterboks -->
+        <div id="workoutTypeFilters" style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:15px;">
+            <button class="filter-btn selected" data-type="all">Alle</button>
+            <button class="filter-btn" data-type="Fjelltur">Fjelltur</button>
+            <button class="filter-btn" data-type="Jogging">Jogging</button>
+            <button class="filter-btn" data-type="Sykling">Sykling</button>
+            <button class="filter-btn" data-type="Gå">Gå</button>
+            <button class="filter-btn" data-type="Svømming">Svømming</button>
+            <button class="filter-btn" data-type="Styrke">Styrke</button>
+        </div>
+    </div>
+</div>
+
+<!-- Økter -->
+<div id="workoutsTab" class="tab-content">
+    <div id="workoutsList"></div>
+</div>
+
+<!-- Mål -->
+<div id="goalsTab" class="tab-content">
+    <div class="goal-input-container">
+        <label for="goalType">Sett måltype:</label>
+        <select id="goalType">
+            <option value="week">Uke</option>
+            <option value="month">Måned</option>
+            <option value="year">År</option>
+        </select>
+        <label for="goalValue">Antall økter:</label>
+        <input type="number" id="goalValue" min="1" placeholder="Skriv inn antall">
+        <button id="saveGoalBtn">Lagre mål</button>
+    </div>
+    <div id="goalSummary" style="display:none;">
+        <h4>Måloversikt</h4>
+        <div class="goal-equivalents">
+            <div class="goal-card"><span>Uke</span><strong id="weekEquivalent"></strong></div>
+            <div class="goal-card"><span>Måned</span><strong id="monthEquivalent"></strong></div>
+            <div class="goal-card"><span>År</span><strong id="yearEquivalent"></strong></div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="workoutModal" class="modal">
+    <div class="modal-content">
+        <span class="close">&times;</span>
+        <h3>Ny økt</h3>
+        <form id="workoutForm">
+            <label>Dato</label>
+            <input type="date" id="workoutDate" required>
+            <label>Navn på økt</label>
+            <input type="text" id="workoutName" placeholder="Navn på økt" required>
+            <label>Type økt</label>
+            <select id="workoutType">
+                <option value="Jogging">Jogging</option>
+                <option value="Fjelltur">Fjelltur</option>
+                <option value="Styrke">Styrke</option>
+                <option value="Sykling">Sykling</option>
+                <option value="Gå">Gå</option>
+                <option value="Svømming">Svømming</option>
+            </select>
+            <label>Distanse (km)</label>
+            <input type="number" id="workoutKm" min="0" step="0.1">
+            <label>Stigning (m)</label>
+            <input type="number" id="workoutHm" min="0">
+            <label>Varighet</label>
+            <div class="time-group">
+                <div><input type="number" id="workoutHours" min="0" placeholder="timer"></div>
+                <div><input type="number" id="workoutMinutes" min="0" max="59" placeholder="minutter"></div>
+            </div>
+            <button type="submit" id="saveWorkoutBtn">Legg til økt</button>
+        </form>
+    </div>
+</div>
+
+<script>
+// ===================== INIT =====================
+let currentMonthStats = new Date().getMonth();
+let currentYearStats = new Date().getFullYear();
+let workouts = JSON.parse(localStorage.getItem('workouts') || '[]');
+let goals = JSON.parse(localStorage.getItem('goals') || '{}');
+const monthNames = ['Januar','Februar','Mars','April','Mai','Juni','Juli','August','September','Oktober','November','Desember'];
+
+// ===================== FANER =====================
+const tabs = document.querySelectorAll('.tabBtn');
+const contents = document.querySelectorAll('.tab-content');
+tabs.forEach(tab => { tab.addEventListener('click', () => {
+    tabs.forEach(t=>t.classList.remove('active'));
+    contents.forEach(c=>c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+}); });
+
+// ===================== MODAL =====================
+const modal = document.getElementById('workoutModal');
+const addBtn = document.getElementById('addWorkoutBtn');
+const closeBtn = modal.querySelector('.close');
+const workoutForm = document.getElementById('workoutForm');
+addBtn.addEventListener('click', ()=>{ workoutForm.reset(); modal.style.display='flex'; });
+closeBtn.addEventListener('click', ()=> modal.style.display='none');
+window.addEventListener('click', e=> { if(e.target==modal) modal.style.display='none'; });
+
+// ===================== LAGRE ØKT =====================
+workoutForm.addEventListener('submit', e=>{
+    e.preventDefault();
+    const workout = {
+        id: Date.now(),
+        date: document.getElementById('workoutDate').value,
+        name: document.getElementById('workoutName').value,
+        type: document.getElementById('workoutType').value,
+        km: parseFloat(document.getElementById('workoutKm').value || 0),
+        hm: parseInt(document.getElementById('workoutHm').value || 0),
+        hours: parseInt(document.getElementById('workoutHours').value || 0),
+        minutes: parseInt(document.getElementById('workoutMinutes').value || 0)
+    };
+    workouts.push(workout);
+    localStorage.setItem('workouts', JSON.stringify(workouts));
+    modal.style.display='none';
+    renderHome();
+    renderWorkouts();
+});
+
+// ===================== RENDER ØKTER =====================
+function renderWorkouts(){
+    const list = document.getElementById('workoutsList');
+    list.innerHTML='';
+    const sorted = [...workouts].sort((a,b)=>new Date(b.date)-new Date(a.date));
+    sorted.forEach(w=>{
+        const div = document.createElement('div');
+        div.className='workout-item';
+        const info = document.createElement('div');
+        info.className='workout-info';
+        info.innerHTML=`<strong>${w.name}</strong> | ${w.date} | ${w.type} | ${w.km} km | ${w.hm} m | ${w.hours} t ${w.minutes} m`;
+        const actions = document.createElement('div');
+        actions.className='workout-actions';
+        const editBtn = document.createElement('button'); editBtn.className='edit-btn'; editBtn.textContent='Rediger';
+        editBtn.onclick=()=>{ alert('Rediger funksjon kan legges til her'); };
+        const delBtn = document.createElement('button'); delBtn.className='delete-btn'; delBtn.textContent='Slett';
+        delBtn.onclick=()=>{ if(confirm('Er du sikker?')){ workouts=workouts.filter(x=>x.id!==w.id); localStorage.setItem('workouts',JSON.stringify(workouts)); renderHome(); renderWorkouts(); } };
+        actions.appendChild(editBtn); actions.appendChild(delBtn);
+        div.appendChild(info); div.appendChild(actions);
+        list.appendChild(div);
+    });
+}
+
+// ===================== MÅL =====================
+document.getElementById('saveGoalBtn').addEventListener('click', ()=>{
+    const type = document.getElementById('goalType').value;
+    const value = parseInt(document.getElementById('goalValue').value);
+    if(!isNaN(value)&&value>0){ 
+        goals={type,value}; 
+        localStorage.setItem('goals',JSON.stringify(goals));
+        renderGoalSummary();
+        renderHome();
+        renderStats(currentMonthStats, currentYearStats);
+    }
+});
+function renderGoalSummary(){
+    if(!goals.value) return;
+    document.getElementById('goalSummary').style.display='block';
+    let weekGoal=goals.type==='week'? goals.value : goals.type==='month'? Math.ceil(goals.value/4) : Math.ceil(goals.value/52);
+    let monthGoal=goals.type==='month'? goals.value : goals.type==='week'? goals.value*4 : Math.ceil(goals.value/12);
+    let yearGoal=goals.type==='year'? goals.value : goals.type==='month'? goals.value*12 : goals.type==='week'? goals.value*52 : goals.value;
+    document.getElementById('weekEquivalent').textContent=weekGoal;
+    document.getElementById('monthEquivalent').textContent=monthGoal;
+    document.getElementById('yearEquivalent').textContent=yearGoal;
+}
+
+// ===================== FORSIDE =====================
+function renderHome(){
+    const now = new Date();
+    document.getElementById('monthTitle').textContent = now.toLocaleString('no-NO',{month:'long'});
+    document.getElementById('yearTitle').textContent = now.getFullYear();
+
+    let monthWorkouts = workouts.filter(w=>new Date(w.date).getMonth()===now.getMonth() && new Date(w.date).getFullYear()===now.getFullYear());
+    let monthGoal = goals.type==='month'? goals.value : goals.type==='year'? Math.ceil(goals.value/12) : Math.ceil(goals.value*4);
+    let monthPercent = monthGoal ? Math.round(monthWorkouts.length / monthGoal * 100) : 0;
+
+    const monthCtx = document.getElementById('monthProgress').getContext('2d');
+    monthCtx.clearRect(0,0,120,120); monthCtx.lineWidth=10; monthCtx.lineCap='round';
+    function getMonthGradient(percent){
+        let grd = monthCtx.createLinearGradient(0,0,120,0);
+        if(percent<20){ grd.addColorStop(0,'#ff4d4d'); grd.addColorStop(1,'#ff944d'); }
+        else if(percent<40){ grd.addColorStop(0,'#ff944d'); grd.addColorStop(1,'#ffea4d'); }
+        else if(percent<60){ grd.addColorStop(0,'#ffea4d'); grd.addColorStop(1,'#b6ffb6'); }
+        else if(percent<80){ grd.addColorStop(0,'#b6ffb6'); grd.addColorStop(1,'#4db64d'); }
+        else { grd.addColorStop(0,'#4db64d'); grd.addColorStop(1,'#4db64d'); }
+        return grd;
+    }
+    monthCtx.strokeStyle='#eee'; monthCtx.beginPath(); monthCtx.arc(60,60,50,0,2*Math.PI); monthCtx.stroke();
+    monthCtx.strokeStyle=getMonthGradient(monthPercent);
+    monthCtx.beginPath(); monthCtx.arc(60,60,50,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(monthPercent,100)/100); monthCtx.stroke();
+    monthCtx.fillStyle='#333'; monthCtx.font='16px Arial'; monthCtx.textAlign='center'; monthCtx.textBaseline='middle'; monthCtx.fillText(monthPercent+'%',60,60);
+    document.getElementById('monthText').textContent=`${monthWorkouts.length}/${monthGoal} økter`;
+
+    // Årshjul
+    let yearGoal = goals.type==='year'? goals.value : goals.type==='month'? goals.value*12 : goals.value*52;
+    let startOfYear = new Date(now.getFullYear(),0,1);
+    let dayOfYear = Math.floor((now-startOfYear)/(1000*60*60*24))+1;
+    let totalDays = (new Date(now.getFullYear()+1,0,1)-startOfYear)/(1000*60*60*24);
+    let expected = Math.round(yearGoal*dayOfYear/totalDays);
+    let yearCount = workouts.filter(w=>new Date(w.date).getFullYear()===now.getFullYear()).length;
+    let diff = yearCount - expected;
+
+    const yearCtx = document.getElementById('yearProgress').getContext('2d');
+    yearCtx.clearRect(0,0,120,120); yearCtx.lineWidth=10; yearCtx.lineCap='round';
+    function getYearColor(d){ if(d<-10) return '#ff4d4d'; if(d<=-3) return '#ff944d'; if(d<=2) return '#ffd700'; if(d<=10) return '#b6ffb6'; return '#4db64d'; }
+    let yearColor = getYearColor(diff);
+    yearCtx.fillStyle=yearColor+'55'; yearCtx.strokeStyle=yearColor; yearCtx.shadowColor = yearColor+'66'; yearCtx.shadowBlur = 6;
+    yearCtx.beginPath(); yearCtx.arc(60,60,50,0,2*Math.PI); yearCtx.fill(); yearCtx.stroke(); yearCtx.shadowBlur = 0;
+    yearCtx.fillStyle='#333'; yearCtx.font='16px Arial'; yearCtx.textAlign='center'; yearCtx.textBaseline='middle'; yearCtx.fillText(diff,60,60);
+
+    document.getElementById('yearText').textContent=`${yearCount}/${yearGoal}`;
+    let statusText = diff>=20 ? `Du ligger langt foran skjema` : diff>=0 ? `Du ligger foran skjema` : diff<=-20 ? `Du ligger langt bak skjema` : `Du ligger bak skjema`;
+    document.getElementById('yearStatus').textContent = statusText;
+}
+
+// ===================== STATISTIKK =====================
+let statsMonth = new Date().getMonth();
+let statsYear = new Date().getFullYear();
+let selectedTypes = ['all']; // Multi-select
+
+/* Piler */
+document.getElementById('prevStatsMonthBtn').addEventListener('click', ()=>{
+    statsMonth--;
+    if(statsMonth<0){ statsMonth=11; statsYear--; }
+    renderStats(statsMonth, statsYear);
+});
+document.getElementById('nextStatsMonthBtn').addEventListener('click', ()=>{
+    statsMonth++;
+    if(statsMonth>11){ statsMonth=0; statsYear++; }
+    renderStats(statsMonth, statsYear);
+});
+
+/* Filterboks – multi-select */
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+        const type = btn.dataset.type;
+        if(type==='all'){ selectedTypes = selectedTypes.includes('all') ? [] : ['all']; }
+        else{
+            selectedTypes.includes(type) ? selectedTypes = selectedTypes.filter(t=>t!==type) : selectedTypes.push(type);
+            selectedTypes = selectedTypes.filter(t=>t!=='all');
+        }
+        const allTypes = ['Fjelltur','Jogging','Sykling','Gå','Svømming','Styrke'];
+        if(allTypes.every(t=>selectedTypes.includes(t))) selectedTypes=['all'];
+        document.querySelectorAll('.filter-btn').forEach(b=>{ const t=b.dataset.type; b.classList.remove('selected'); if(selectedTypes.includes('all')||selectedTypes.includes(t)) b.classList.add('selected'); });
+        renderMonthStatsBox();
+    });
+});
+
+/* Render statistikk */
+function renderStats(month, year){
+    document.getElementById('statsMonthName').textContent = monthNames[month];
+    document.getElementById('statsYearHeader').textContent = year;
+
+    let monthWorkouts = workouts.filter(w=>{ const d = new Date(w.date); return d.getMonth()===month && d.getFullYear()===year; });
+    let monthGoal = goals.type==='month'? goals.value : goals.type==='year'? Math.ceil(goals.value/12) : Math.ceil(goals.value*4);
+    let monthPercent = monthGoal ? Math.round(monthWorkouts.length / monthGoal * 100) : 0;
+
+    const monthCtx = document.getElementById('monthProgressStats').getContext('2d');
+    monthCtx.clearRect(0,0,120,120); monthCtx.lineWidth=10; monthCtx.lineCap='round';
+    monthCtx.strokeStyle='#eee'; monthCtx.beginPath(); monthCtx.arc(60,60,50,0,2*Math.PI); monthCtx.stroke();
+    function getMonthGradient(percent){
+        let grd = monthCtx.createLinearGradient(0,0,120,0);
+        if(percent<20){ grd.addColorStop(0,'#ff4d4d'); grd.addColorStop(1,'#ff944d'); }
+        else if(percent<40){ grd.addColorStop(0,'#ff944d'); grd.addColorStop(1,'#ffea4d'); }
+        else if(percent<60){ grd.addColorStop(0,'#ffea4d'); grd.addColorStop(1,'#b6ffb6'); }
+        else if(percent<80){ grd.addColorStop(0,'#b6ffb6'); grd.addColorStop(1,'#4db64d'); }
+        else { grd.addColorStop(0,'#4db64d'); grd.addColorStop(1,'#4db64d'); }
+        return grd;
+    }
+    monthCtx.strokeStyle=getMonthGradient(monthPercent);
+    monthCtx.beginPath(); monthCtx.arc(60,60,50,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(monthPercent,100)/100);
+    monthCtx.stroke();
+    monthCtx.fillStyle='#333'; monthCtx.font='16px Arial'; monthCtx.textAlign='center'; monthCtx.textBaseline='middle';
+    monthCtx.fillText(monthPercent+'%',60,60);
+    document.getElementById('monthTextStats').textContent = `${monthWorkouts.length}/${monthGoal} økter`;
+
+    // Årshjul
+    const today = new Date();
+    let yearEndDate = new Date(year,11,31);
+    let yearCheckDate = (year<2026) ? yearEndDate : today;
+
+    let yearGoal = goals.type==='year'? goals.value : goals.type==='month'? goals.value*12 : goals.value*52;
+    let startOfYear = new Date(yearCheckDate.getFullYear(),0,1);
+    let dayOfYear = Math.floor((yearCheckDate-startOfYear)/(1000*60*60*24))+1;
+    let totalDays = (new Date(yearCheckDate.getFullYear()+1,0,1)-startOfYear)/(1000*60*60*24);
+    let expected = Math.round(yearGoal*dayOfYear/totalDays);
+    let yearCount = workouts.filter(w=>new Date(w.date).getFullYear()===yearCheckDate.getFullYear()).length;
+    let diff = yearCount - expected;
+
+    const yearCtx = document.getElementById('yearProgressStats').getContext('2d');
+    yearCtx.clearRect(0,0,120,120); yearCtx.lineWidth=10; yearCtx.lineCap='round';
+    function getYearColor(d){ if(d<-10) return '#ff4d4d'; if(d<=-3) return '#ff944d'; if(d<=2) return '#ffd700'; if(d<=10) return '#b6ffb6'; return '#4db64d'; }
+    let yearColor = getYearColor(diff);
+    yearCtx.fillStyle=yearColor+'55'; yearCtx.strokeStyle=yearColor; yearCtx.shadowColor = yearColor+'66'; yearCtx.shadowBlur = 6;
+    yearCtx.beginPath(); yearCtx.arc(60,60,50,0,2*Math.PI); yearCtx.fill(); yearCtx.stroke(); yearCtx.shadowBlur = 0;
+    yearCtx.fillStyle='#333'; yearCtx.font='16px Arial'; yearCtx.textAlign='center'; yearCtx.textBaseline='middle';
+    yearCtx.fillText(diff,60,60);
+    document.getElementById('yearTextStats').textContent = `${yearCount}/${yearGoal}`;
+    let statusText = diff>=20 ? `Du ligger langt foran skjema` : diff>=0 ? `Du ligger foran skjema` : diff<=-20 ? `Du ligger langt bak skjema` : `Du ligger bak skjema`;
+    document.getElementById('yearStatusStats').textContent = statusText;
+
+    renderMonthStatsBox();
+}
+
+// ===================== STATISTIKKBOKS =====================
+function renderMonthStatsBox(){
+    const monthWorkouts = workouts.filter(w=>{ const d = new Date(w.date); return d.getMonth()===statsMonth && d.getFullYear()===statsYear; });
+    let filtered = selectedTypes.includes('all') ? monthWorkouts : monthWorkouts.filter(w=>selectedTypes.includes(w.type));
+
+    let totalKm = filtered.reduce((sum,w)=>sum+(w.km||0),0);
+    let totalHm = filtered.reduce((sum,w)=>sum+(w.hm||0),0);
+    let totalHours = filtered.reduce((sum,w)=>sum+(w.hours||0),0);
+    let totalMinutes = filtered.reduce((sum,w)=>sum+(w.minutes||0),0);
+    totalHours += Math.floor(totalMinutes/60);
+    totalMinutes = totalMinutes % 60;
+
+    document.getElementById('monthStatsTitle').textContent = monthNames[statsMonth];
+    document.getElementById('monthStatsWorkouts').textContent = `Økter: ${filtered.length}`;
+    document.getElementById('monthStatsKm').textContent = `Distanse: ${totalKm} km`;
+    document.getElementById('monthStatsHm').textContent = `Høydemeter: ${totalHm} m`;
+    document.getElementById('monthStatsDuration').textContent = `Varighet: ${totalHours} timer ${totalMinutes} minutter`;
+}
+
+// ===================== INIT RENDER =====================
+renderGoalSummary();
+renderHome();
+renderWorkouts();
+renderStats(currentMonthStats,currentYearStats);
+</script>
+</body>
+</html>
